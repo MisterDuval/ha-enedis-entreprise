@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Compteur Enedis (API Clients Entreprises)",
+        "description": "Identifiants de l'application créée sur le portail développeur de votre compte Enedis entreprise (Vos données énergétiques > Vos API > Mes applications), et numéro de PRM du compteur (14 chiffres).",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "prm": "Numéro de PRM"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouveaux identifiants Enedis",
+        "description": "Enedis a refusé les identifiants de l'application pour le compteur {prm}. Saisissez le client ID et le client secret actuels.",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_prm": "Le PRM doit comporter 14 chiffres.",
+      "invalid_auth": "Client ID ou client secret refusé par Enedis.",
+      "forbidden": "Enedis refuse l'accès à ce compteur : vérifiez que l'application est bien abonnée à l'API mesure_synchrone et que le PRM appartient à l'entreprise.",
+      "cannot_connect": "Impossible de joindre l'API Enedis.",
+      "api_error": "Enedis a renvoyé une erreur (voir le journal). L'abonnement à l'API est peut-être encore en cours d'activation."
+    },
+    "abort": {
+      "already_configured": "Ce compteur est déjà configuré.",
+      "reauth_successful": "Identifiants mis à jour."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_day_consumption": {
+        "name": "Consommation du dernier jour"
+      },
+      "last_day_max_power": {
+        "name": "Puissance max du dernier jour"
+      },
+      "last_data_date": {
+        "name": "Date des dernières données"
+      },
+      "imported_until": {
+        "name": "Historique importé jusqu'au"
+      }
+    }
+  }
+}

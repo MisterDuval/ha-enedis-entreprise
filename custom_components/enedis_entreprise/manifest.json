@@ -1,0 +1,13 @@
+{
+  "domain": "enedis_entreprise",
+  "name": "Enedis Entreprise",
+  "codeowners": ["@MisterDuval"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/MisterDuval/ha-enedis-entreprise",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/MisterDuval/ha-enedis-entreprise/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

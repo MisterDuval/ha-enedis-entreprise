@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Enedis meter (business customer API)",
+        "description": "Credentials of the application created in the developer portal of your Enedis business account (Vos données énergétiques > Vos API > Mes applications), and the meter PRM number (14 digits).",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "prm": "PRM number"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New Enedis credentials",
+        "description": "Enedis refused the application credentials for meter {prm}. Enter the current client ID and client secret.",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_prm": "The PRM must be 14 digits.",
+      "invalid_auth": "Client ID or client secret refused by Enedis.",
+      "forbidden": "Enedis denies access to this meter: check the application is subscribed to the mesure_synchrone API and the PRM belongs to the company.",
+      "cannot_connect": "Cannot reach the Enedis API.",
+      "api_error": "Enedis returned an error (see the log). The API subscription may still be activating."
+    },
+    "abort": {
+      "already_configured": "This meter is already configured.",
+      "reauth_successful": "Credentials updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_day_consumption": {
+        "name": "Last day consumption"
+      },
+      "last_day_max_power": {
+        "name": "Last day max power"
+      },
+      "last_data_date": {
+        "name": "Last data date"
+      },
+      "imported_until": {
+        "name": "History imported until"
+      }
+    }
+  }
+}
