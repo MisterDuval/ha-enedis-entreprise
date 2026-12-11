@@ -169,3 +169,37 @@ async def test_setup_imports_statistics(hass: HomeAssistant, mock_enedis) -> Non
     curve_calls = [c for c in mock_enedis.mock_calls[calls_before:]
                    if "courbe" in str(c[1])]
     assert curve_calls == []
+
+
+async def _start_flow(hass: HomeAssistant):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER})
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"client_id": "id", "client_secret": "sec", "prm": PRM})
+
+
+async def test_config_flow_unknown_prm(hass: HomeAssistant, aioclient_mock) -> None:
+    """Enedis's "point inexistant" gets its own error, with Enedis's answer."""
+    aioclient_mock.post(TOKEN_URL, json={"access_token": "tok", "expires_in": 14400})
+    aioclient_mock.get(
+        f"{MESURES_URL}/consommation_quotidienne", status=400,
+        json={"error": "ADAM-ERR0123",
+              "error_description": "Demande non recevable : point inexistant."})
+    result = await _start_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown_prm"}
+    assert result["description_placeholders"]["enedis_message"] == (
+        "400 : Demande non recevable : point inexistant.")
+
+
+async def test_config_flow_api_error_shows_enedis_message(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """Any other refusal shows Enedis's own message instead of a guess."""
+    aioclient_mock.post(TOKEN_URL, json={"access_token": "tok", "expires_in": 14400})
+    aioclient_mock.get(
+        f"{MESURES_URL}/consommation_quotidienne", status=400,
+        json={"error": "ADAM-ERR0069", "error_description": "Période {invalide}"})
+    result = await _start_flow(hass)
+    assert result["errors"] == {"base": "api_error"}
+    assert result["description_placeholders"]["enedis_message"] == "400 : Période (invalide)"

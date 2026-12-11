@@ -8,6 +8,7 @@ import json
 import logging
 import time
 from typing import Any
+import unicodedata
 
 import aiohttp
 
@@ -19,7 +20,16 @@ _TIMEOUT = aiohttp.ClientTimeout(total=60)
 
 
 class EnedisError(Exception):
-    """Generic Enedis API error."""
+    """Generic Enedis API error.
+
+    ``detail`` holds the message returned by Enedis (or "" when there is none),
+    so it can be shown to the user as is.
+    """
+
+    def __init__(self, message: str, detail: str = "", status: int | None = None) -> None:
+        super().__init__(message)
+        self.detail = detail
+        self.status = status
 
 
 class EnedisAuthError(EnedisError):
@@ -36,6 +46,19 @@ class EnedisNoDataError(EnedisError):
 
 class EnedisConnectionError(EnedisError):
     """Network problem or Enedis unavailable."""
+
+
+class EnedisUnknownPointError(EnedisError):
+    """Enedis does not know this PRM for the application ("point inexistant").
+
+    Seen when the meter's measurement data is not available to the company
+    account yet: the portal's "Visualiser vos mesures" page is empty as well.
+    """
+
+
+def _is_unknown_point(detail: str) -> bool:
+    text = unicodedata.normalize("NFKD", detail).encode("ascii", "ignore").decode().lower()
+    return "point inexistant" in text
 
 
 def _parse_json(text: str) -> Any:
@@ -151,13 +174,16 @@ class EnedisClient:
                 delay = float(retry_after) if retry_after and retry_after.isdigit() else 5.0
                 await asyncio.sleep(min(delay, 60.0))
                 continue
+            detail = _describe(payload)
             if status == 401:
-                raise EnedisAuthError(f"{path}: {_describe(payload)}")
+                raise EnedisAuthError(f"{path}: {detail}", detail, status)
             if status == 403:
-                raise EnedisForbiddenError(f"{path}: {_describe(payload)}")
+                raise EnedisForbiddenError(f"{path}: {detail}", detail, status)
             if status == 404:
-                raise EnedisNoDataError(f"{path}: {_describe(payload)}")
-            raise EnedisError(f"{path} error {status}: {_describe(payload)}")
+                raise EnedisNoDataError(f"{path}: {detail}", detail, status)
+            if _is_unknown_point(detail):
+                raise EnedisUnknownPointError(f"{path} error {status}: {detail}", detail, status)
+            raise EnedisError(f"{path} error {status}: {detail}", detail, status)
         raise EnedisError(f"{path}: too many retries")
 
     async def async_get(self, path: str, prm: str, start: date, end: date, **extra: str) -> Any:

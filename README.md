@@ -20,6 +20,11 @@ Intégration Home Assistant pour les **clients professionnels Enedis**. Elle lit
 
 Dans le Marketplace (HACS), ajouter ce dépôt comme dépôt personnalisé de type « Intégration », installer « Enedis Entreprise », redémarrer, puis Paramètres > Appareils et services > Ajouter une intégration > Enedis Entreprise.
 
+## Dépannage
+
+- **« Enedis ne trouve pas ce compteur pour cette application (… point inexistant) »** : l'application et ses identifiants sont acceptés, mais Enedis ne rattache pas ce PRM au compte. Vérifiez le numéro dans « Vos compteurs ». S'il est bon, ouvrez « Visualiser vos mesures » : si le portail n'affiche aucune donnée pour ce compteur, c'est à Enedis de rendre ses mesures accessibles au compte (Aide & Contact du portail). Attendre ou recréer l'application n'y change rien.
+- **« Enedis a refusé la demande : … »** : le texte après les deux-points est la réponse brute d'Enedis ; elle figure aussi dans le journal de Home Assistant.
+
 ## Limites
 
 - Pas de temps réel : l'API publie à J-1. Pour du temps réel, utiliser un module TIC sur le compteur.
