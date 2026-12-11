@@ -22,9 +22,10 @@
     "error": {
       "invalid_prm": "Le PRM doit comporter 14 chiffres.",
       "invalid_auth": "Client ID ou client secret refusé par Enedis.",
-      "forbidden": "Enedis refuse l'accès à ce compteur : vérifiez que l'application est bien abonnée à l'API mesure_synchrone et que le PRM appartient à l'entreprise.",
+      "forbidden": "Enedis refuse l'accès à ce compteur ({enedis_message}). Vérifiez que l'application est bien abonnée à l'API mesure_synchrone et que le PRM appartient à l'entreprise.",
       "cannot_connect": "Impossible de joindre l'API Enedis.",
-      "api_error": "Enedis a renvoyé une erreur (voir le journal). L'abonnement à l'API est peut-être encore en cours d'activation."
+      "unknown_prm": "Enedis ne trouve pas ce compteur pour cette application ({enedis_message}). Vérifiez le PRM dans « Vos compteurs ». S'il est bon, ouvrez « Visualiser vos mesures » dans le compte Enedis entreprise : si aucune donnée ne s'affiche pour ce compteur, Enedis n'a pas encore rendu ses mesures accessibles au compte. Contactez Enedis (Aide & Contact) ; attendre ou recréer l'application n'y changera rien.",
+      "api_error": "Enedis a refusé la demande : {enedis_message}"
     },
     "abort": {
       "already_configured": "Ce compteur est déjà configuré.",

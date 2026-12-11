@@ -32,6 +32,7 @@ from .api import (
     EnedisError,
     EnedisForbiddenError,
     EnedisNoDataError,
+    EnedisUnknownPointError,
 )
 from .const import (
     CDC_CHUNK_DAYS,
@@ -121,6 +122,12 @@ class EnedisCoordinator(DataUpdateCoordinator[EnedisData]):
             ) from err
         except EnedisConnectionError as err:
             raise UpdateFailed(f"Enedis injoignable : {err}") from err
+        except EnedisUnknownPointError as err:
+            raise UpdateFailed(
+                f"Enedis ne trouve pas le compteur {self.prm} pour cette application "
+                f"({err.detail}). Vérifiez que « Visualiser vos mesures » affiche des "
+                "données pour ce compteur dans le compte Enedis entreprise."
+            ) from err
         except EnedisError as err:
             raise UpdateFailed(f"Erreur Enedis : {err}") from err
 
@@ -145,7 +152,12 @@ class EnedisCoordinator(DataUpdateCoordinator[EnedisData]):
                 )
             except EnedisNoDataError:
                 continue
-            except (EnedisAuthError, EnedisForbiddenError, EnedisConnectionError):
+            except (
+                EnedisAuthError,
+                EnedisForbiddenError,
+                EnedisConnectionError,
+                EnedisUnknownPointError,
+            ):
                 raise
             except EnedisError as err:
                 # Old periods (before the meter or the contract) can be refused.

@@ -25,6 +25,7 @@ from .api import (
     EnedisError,
     EnedisForbiddenError,
     EnedisNoDataError,
+    EnedisUnknownPointError,
 )
 from .const import CONF_CLIENT_ID, CONF_CLIENT_SECRET, CONF_PRM, DOMAIN, ENEDIS_TZ
 
@@ -42,10 +43,20 @@ CREDENTIALS_SCHEMA = vol.Schema(
 )
 
 
+def _enedis_message(err: EnedisError) -> str:
+    """Enedis's own answer, safe to show in a form error."""
+    text = " ".join((err.detail or str(err)).split())
+    # Braces would be read as translation placeholders by the frontend.
+    text = text.replace("{", "(").replace("}", ")")
+    if err.status:
+        text = f"{err.status} : {text}"
+    return text[:300] or "réponse vide"
+
+
 async def _validate(
     hass: Any, client_id: str, client_secret: str, prm: str | None
-) -> str | None:
-    """Return an error key, or None when the credentials work."""
+) -> tuple[str | None, dict[str, str]]:
+    """Return an error key and its placeholders, or (None, {}) when it works."""
     client = EnedisClient(async_get_clientsession(hass), client_id, client_secret)
     try:
         await client.async_get_token(force=True)
@@ -55,17 +66,20 @@ async def _validate(
                 "consommation_quotidienne", prm, today - timedelta(days=10), today
             )
     except EnedisNoDataError:
-        return None
+        return None, {}
     except EnedisAuthError:
-        return "invalid_auth"
-    except EnedisForbiddenError:
-        return "forbidden"
+        return "invalid_auth", {}
+    except EnedisForbiddenError as err:
+        return "forbidden", {"enedis_message": _enedis_message(err)}
     except EnedisConnectionError:
-        return "cannot_connect"
+        return "cannot_connect", {}
+    except EnedisUnknownPointError as err:
+        _LOGGER.warning("Enedis does not know PRM %s for this application: %s", prm, err)
+        return "unknown_prm", {"enedis_message": _enedis_message(err)}
     except EnedisError as err:
         _LOGGER.warning("Enedis test call failed: %s", err)
-        return "api_error"
-    return None
+        return "api_error", {"enedis_message": _enedis_message(err)}
+    return None, {}
 
 
 class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -78,6 +92,7 @@ class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """First step: credentials and meter."""
         errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {}
         if user_input is not None:
             prm = re.sub(r"\s", "", user_input[CONF_PRM])
             client_id = user_input[CONF_CLIENT_ID].strip()
@@ -87,7 +102,9 @@ class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(prm)
                 self._abort_if_unique_id_configured()
-                error = await _validate(self.hass, client_id, client_secret, prm)
+                error, placeholders = await _validate(
+                    self.hass, client_id, client_secret, prm
+                )
                 if error:
                     errors["base"] = error
                 else:
@@ -105,6 +122,7 @@ class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),
             errors=errors,
+            description_placeholders=placeholders,
         )
 
     async def async_step_reauth(
@@ -119,10 +137,13 @@ class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for new application credentials."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
+        placeholders: dict[str, str] = {}
         if user_input is not None:
             client_id = user_input[CONF_CLIENT_ID].strip()
             client_secret = user_input[CONF_CLIENT_SECRET].strip()
-            error = await _validate(self.hass, client_id, client_secret, entry.data[CONF_PRM])
+            error, placeholders = await _validate(
+                self.hass, client_id, client_secret, entry.data[CONF_PRM]
+            )
             if error:
                 errors["base"] = error
             else:
@@ -137,5 +158,5 @@ class EnedisEntrepriseConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=CREDENTIALS_SCHEMA,
             errors=errors,
-            description_placeholders={"prm": entry.data[CONF_PRM]},
+            description_placeholders={**placeholders, "prm": entry.data[CONF_PRM]},
         )

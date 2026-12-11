@@ -22,9 +22,10 @@
     "error": {
       "invalid_prm": "The PRM must be 14 digits.",
       "invalid_auth": "Client ID or client secret refused by Enedis.",
-      "forbidden": "Enedis denies access to this meter: check the application is subscribed to the mesure_synchrone API and the PRM belongs to the company.",
+      "forbidden": "Enedis denies access to this meter ({enedis_message}). Check that the application is subscribed to the mesure_synchrone API and that the PRM belongs to the company.",
       "cannot_connect": "Cannot reach the Enedis API.",
-      "api_error": "Enedis returned an error (see the log). The API subscription may still be activating."
+      "unknown_prm": "Enedis does not know this meter for this application ({enedis_message}). Check the PRM in \"Vos compteurs\". If it is right, open \"Visualiser vos mesures\" in the Enedis business account: when it shows no data for this meter, Enedis has not made its measurements available to the account yet. Contact Enedis (Aide & Contact); waiting or changing the application will not fix it.",
+      "api_error": "Enedis refused the request: {enedis_message}"
     },
     "abort": {
       "already_configured": "This meter is already configured.",
